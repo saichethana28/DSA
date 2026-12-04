@@ -8,46 +8,105 @@ Given two arrays:
 
 Each job takes exactly one unit of time, and only one job can be performed at a time.
 
-The objective is to:
-1. Maximise the number of jobs completed.
-2. Maximise the total profit.
+The objective is to maximise the number of jobs completed and the total profit.
 
-Return the maximum number of jobs and the maximum total profit.
+---
 
-## Approach: Greedy + Disjoint Set Union (DSU)
-
-A simple greedy approach of checking every available time slot can result in TLE.
-
-We optimise slot allocation using **Disjoint Set Union (DSU)**.
+## Approach 1: Greedy (Basic)
 
 ### Algorithm
 
 1. Create pairs of `{profit, deadline}` for every job.
 2. Find the maximum deadline.
 3. Sort jobs in descending order of profit.
-4. Initialise a parent array where each index represents an available time slot.
-5. For every job:
-   - Find the latest available slot at or before its deadline using `findParent()`.
-   - If the returned slot is greater than `0`, schedule the job.
-   - Add its profit to the total profit.
-   - Mark the occupied slot as unavailable by connecting it to the previous available slot.
+4. Create a slots array to track occupied time slots.
+5. Iterate through the sorted jobs:
+   - Start from the job's deadline and move backwards towards slot 1.
+   - Find the latest available slot.
+   - If a slot is available, schedule the job.
+   - Increment the job count and add its profit.
 6. Return the number of scheduled jobs and total profit.
 
-### DSU Intuition
-
-`findParent(d)` finds the latest available time slot at or before deadline `d`.
-
-When a slot is occupied:
+### Code
 
 ```cpp
-parent[slot] = findParent(slot - 1, parent);
+class Solution {
+public:
+    vector<int> jobSequencing(vector<int>& deadline, vector<int>& profit) {
+        int n = deadline.size();
+
+        vector<pair<int,int>> jobs;
+        int maxDeadline = 0;
+
+        for (int i = 0; i < n; i++) {
+            jobs.push_back({profit[i], deadline[i]});
+            maxDeadline = max(maxDeadline, deadline[i]);
+        }
+
+        sort(jobs.begin(), jobs.end(), greater<pair<int,int>>());
+
+        vector<int> slots(maxDeadline + 1, -1);
+
+        int count = 0, totalProfit = 0;
+
+        for (auto &job : jobs) {
+            int p = job.first;
+            int d = job.second;
+
+            for (int j = min(d, maxDeadline); j >= 1; j--) {
+                if (slots[j] == -1) {
+                    slots[j] = p;
+                    count++;
+                    totalProfit += p;
+                    break;
+                }
+            }
+        }
+
+        return {count, totalProfit};
+    }
+};
 ```
 
-This makes the occupied slot point to the previous available slot.
+### Complexity Analysis
 
-Path compression helps make future slot lookups efficient.
+- Sorting: `O(N log N)`
+- Slot allocation: `O(N × D)`
+- Space: `O(N + D)`
 
-## Code
+Where `N` is the number of jobs and `D` is the maximum deadline.
+
+**Limitation:** The inner loop repeatedly checks occupied slots, which can cause TLE for large deadlines.
+
+---
+
+## Approach 2: Greedy + DSU (Optimised)
+
+### Intuition
+
+The basic greedy approach repeatedly searches backwards for an available slot.
+
+Instead of checking every slot, we use **Disjoint Set Union (DSU)** to find the latest available slot efficiently.
+
+`findParent(d)` returns the latest available slot at or before deadline `d`.
+
+When a slot gets occupied, connect it to the previous available slot.
+
+### Algorithm
+
+1. Create pairs of `{profit, deadline}`.
+2. Find the maximum deadline.
+3. Sort jobs in descending order of profit.
+4. Initialise the DSU parent array where every slot is initially its own parent.
+5. For every job:
+   - Find the latest available slot using `findParent(deadline)`.
+   - If the returned slot is greater than 0:
+     - Schedule the job.
+     - Update the job count and total profit.
+     - Mark the slot occupied by connecting it to the previous available slot.
+6. Return the job count and total profit.
+
+### Code
 
 ```cpp
 class Solution {
@@ -98,40 +157,33 @@ public:
 };
 ```
 
-## Complexity Analysis
+### Complexity Analysis
 
-Let:
-- `N` = Number of jobs.
-- `D` = Maximum deadline.
+- Sorting: `O(N log N)`
+- DSU initialisation: `O(D)`
+- DSU operations: `O(N × α(D))`
+- Space: `O(N + D)`
 
-| Operation | Complexity |
-|---|---|
-| Creating job pairs | `O(N)` |
-| Finding maximum deadline | `O(N)` |
-| Sorting jobs | `O(N log N)` |
-| DSU initialisation | `O(D)` |
-| DSU operations | `O(N α(D))` |
+Overall Time Complexity:
 
-**Overall Time Complexity:**
+`O(N log N + D + N × α(D))`
 
-`O(N log N + D + N α(D))`
-
-**Space Complexity:**
-
-`O(N + D)` for the jobs array and parent array.
+---
 
 ## Key Takeaways
 
-- Greedy strategy: Prioritise jobs with higher profits.
-- Schedule each job in the latest available slot before its deadline.
-- DSU optimises finding available time slots.
-- Path compression makes repeated parent lookups efficient.
-- Avoid nested loops for slot allocation when deadlines are large.
+| Basic Greedy | Greedy + DSU |
+|---|---|
+| Checks slots backwards using an inner loop | Finds slots using DSU |
+| `O(N × D)` slot allocation | Approximately `O(N × α(D))` DSU operations |
+| Simple to implement | More efficient |
+| Can cause TLE | Optimised slot allocation |
 
-## Important Concepts to Revise
+### Important Concepts to Revise
 
 - Greedy Algorithms
-- Sorting with Custom Comparators
-- Disjoint Set Union (DSU)
+- Sorting by Profit
+- Job Scheduling
+- Disjoint Set Union
 - Path Compression
-- Job Scheduling and Time Slot Allocation
+- Time Slot Allocation
